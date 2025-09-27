@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Struk Pembelian</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .receipt {
+            background-color: white;
+            padding: 1rem;
+            border: 1px solid #ddd;
+            width: 300px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+        }
+        .date {
+            text-align: center;
+            font-size: 0.8rem;
+            margin-bottom: 1rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+        th, td {
+            border-bottom: 1px dashed #ddd;
+            padding: 0.2rem 0;
+            text-align: left;
+        }
+        .total-row {
+            font-weight: bold;
+        }
+        .summary {
+            margin-top: 1rem;
+            font-size: 0.8rem;
+        }
+        .summary div {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.2rem;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .buttons button {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="receipt">
+        <h1>Kasir Sederhana</h1>
+        <div class="date" id="date"></div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Produk</th>
+                    <th>Qty</th>
+                    <th>Harga</th>
+                </tr>
+            </thead>
+            <tbody id="items">
+                <!-- Items will be added here -->
+            </tbody>
+        </table>
+        <div class="summary">
+            <div class="total-row">
+                <span>Total:</span>
+                <span id="total"></span>
+            </div>
+            <div>
+                <span>Dibayar:</span>
+                <span id="paid"></span>
+            </div>
+            <div>
+                <span>Kembalian:</span>
+                <span id="change"></span>
+            </div>
+        </div>
+        <div class="buttons">
+            <button onclick="window.print()">Cetak Struk</button>
+            <button onclick="window.location.href='input.html'">Kembali ke Input</button>
+        </div>
+    </div>
+
+    <script>
+        const transaction = JSON.parse(localStorage.getItem('transaction'));
+        if (!transaction) {
+            alert('Tidak ada data transaksi!');
+            window.location.href = 'input.html';
+        } else {
+            document.getElementById('date').textContent = transaction.date;
+            const itemsBody = document.getElementById('items');
+            transaction.cart.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.name}</td>
+                    <td>${item.quantity}</td>
+                    <td>Rp ${item.price * item.quantity}</td>
+                `;
+                itemsBody.appendChild(row);
+            });
+            document.getElementById('total').textContent = `Rp ${transaction.total}`;
+            document.getElementById('paid').textContent = `Rp ${transaction.amountPaid}`;
+            document.getElementById('change').textContent = `Rp ${transaction.change}`;
+        }
+    </script>
+</body>
+</html>

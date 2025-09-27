@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pembayaran</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .payment-container {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            width: 400px;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+        .total {
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+        select, input {
+            width: 100%;
+            padding: 0.5rem;
+            margin-bottom: 1rem;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="payment-container">
+        <h1>Pembayaran</h1>
+        <div class="total">
+            Total Pembayaran: Rp <span id="total">0</span>
+        </div>
+        <h3>Daftar Barang:</h3>
+        <table id="cart-table">
+            <thead>
+                <tr>
+                    <th>Nama Barang</th>
+                    <th>Jumlah</th>
+                    <th>Harga</th>
+                </tr>
+            </thead>
+            <tbody id="cart-items">
+                <!-- Item keranjang akan ditambahkan di sini -->
+            </tbody>
+        </table>
+        <label for="payment-method">Metode Pembayaran:</label>
+        <select id="payment-method">
+            <option value="cash">Tunai</option>
+            <option value="card">Kartu</option>
+            <option value="transfer">Transfer Bank</option>
+            <option value="qris">QRIS</option>
+        </select>
+        <div id="qris-qr" style="display: none; text-align: center; margin-top: 1rem;">
+            <p>Scan QR Code untuk pembayaran:</p>
+            <div id="qrcode"></div>
+        </div>
+        <div id="cash-inputs">
+            <label for="amount-paid">Jumlah Dibayar:</label>
+            <input type="number" id="amount-paid" placeholder="Masukkan jumlah">
+            <div>Kembalian: Rp <span id="change">0</span></div>
+        </div>
+        <button onclick="processPayment()">Bayar</button>
+    </div>
+
+    <script>
+        let cart = JSON.parse(localStorage.getItem('cart')) || [];
+        let total = 0;
+        let qrisPaid = false;
+
+        function renderCart() {
+            const cartItems = document.getElementById('cart-items');
+            cartItems.innerHTML = '';
+            total = 0;
+            cart.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.name}</td>
+                    <td>${item.quantity}</td>
+                    <td>Rp ${item.price * item.quantity}</td>
+                `;
+                cartItems.appendChild(row);
+                total += item.price * item.quantity;
+            });
+            document.getElementById('total').textContent = total;
+        }
+
+        function calculateChange() {
+            const amountPaid = parseInt(document.getElementById('amount-paid').value) || 0;
+            const change = amountPaid - total;
+            document.getElementById('change').textContent = change >= 0 ? change : 0;
+        }
+
+        function processPayment() {
+            const method = document.getElementById('payment-method').value;
+            const button = document.querySelector('button');
+            if (method === 'qris' && !qrisPaid) {
+                generateQRCode();
+                qrisPaid = true;
+                button.textContent = 'Konfirmasi Pembayaran';
+                return;
+            }
+            let amountPaid, change;
+            if (method === 'qris') {
+                amountPaid = total;
+                change = 0;
+            } else {
+                amountPaid = parseInt(document.getElementById('amount-paid').value);
+                if (amountPaid >= total) {
+                    change = amountPaid - total;
+                } else {
+                    alert('Jumlah dibayar kurang!');
+                    return;
+                }
+            }
+            const transaction = {
+                cart: cart,
+                total: total,
+                amountPaid: amountPaid,
+                change: change,
+                paymentMethod: method,
+                date: new Date().toLocaleString()
+            };
+            localStorage.setItem('transaction', JSON.stringify(transaction));
+            localStorage.removeItem('cart');
+            window.location.href = 'struk.html';
+        }
+
+        // Inisialisasi
+        renderCart();
+        document.getElementById('amount-paid').addEventListener('input', calculateChange);
+
+        document.getElementById('payment-method').addEventListener('change', function() {
+            const method = this.value;
+            const qrisDiv = document.getElementById('qris-qr');
+            const cashInputs = document.getElementById('cash-inputs');
+            const button = document.querySelector('button');
+            qrisPaid = false;
+            button.textContent = 'Bayar';
+            if (method === 'qris') {
+                qrisDiv.style.display = 'block';
+                cashInputs.style.display = 'none';
+            } else {
+                qrisDiv.style.display = 'none';
+                cashInputs.style.display = 'block';
+            }
+        });
+
+        function generateQRCode() {
+            const qrcodeDiv = document.getElementById('qrcode');
+            qrcodeDiv.innerHTML = '';
+            const qrText = `QRIS Payment: Rp ${total}`;
+            QRCode.toCanvas(qrText, { width: 200 }, function (error, canvas) {
+                if (error) console.error(error);
+                qrcodeDiv.appendChild(canvas);
+            });
+        }
+    </script>
+
+</body>
+</html>
